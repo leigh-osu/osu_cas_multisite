@@ -32,3 +32,13 @@
 #layout-builder-modal .linkit-ui-autocomplete .linkit-result-line-wrapper.unpublished {
   background: #4a3236;
 }
+
+/**
+ * layout_builder_modal.settings sets the dialog to 90% of the viewport so
+ * it grows on wider screens; stop it at 1200px so form fields do not run
+ * the full width of a large monitor. jQuery UI centres from the rendered
+ * width, so the capped dialog still sits in the middle.
+ */
+.ui-dialog:has(> #layout-builder-modal) {
+  max-width: 1200px;
+}
