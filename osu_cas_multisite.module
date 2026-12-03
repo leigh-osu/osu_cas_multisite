@@ -384,6 +384,33 @@ function _osu_cas_multisite_webform_captcha(array &$form, FormStateInterface $fo
  */
 function osu_cas_multisite_osu_groups_site_wide_path_bundles_alter(array &$bundles): void {
   $bundles[] = 'publications';
+  // Addressed site-wide in D7 too, and each has its own pathauto pattern:
+  // /research/fo/<title>, /weather/<location>/<date> and
+  // /weather/<location>/monthly/<date>. Under the group override they had
+  // been landing at /group/<id>/<title>.
+  $bundles[] = 'funding_opportunities';
+  $bundles[] = 'weather_daily_data';
+  $bundles[] = 'weather_monthly_data';
+  // The company database is one college-wide listing at /cas-careers; its
+  // entries sit under that address, not under the group they were typed into.
+  $bundles[] = 'cas_career';
+}
+
+/**
+ * Implements hook_osu_groups_group_path_suffix_alter().
+ *
+ * Group stories live at /<group path>/article/<title>, in a folder of their
+ * own rather than loose beside the group's pages, and regardless of any menu
+ * they are linked from. This is the D7 pattern unchanged (the type was called
+ * "article" there and is "story" now), so new stories sit beside the
+ * thousands of migrated ones that arrived with /<group>/article/<title>.
+ *
+ * @see patches/osu_groups-group-path-in-aliases.patch
+ */
+function osu_cas_multisite_osu_groups_group_path_suffix_alter(string &$suffix, \Drupal\node\NodeInterface $node): void {
+  if ($node->bundle() === 'story') {
+    $suffix = '/article/[node:title]';
+  }
 }
 
 /**

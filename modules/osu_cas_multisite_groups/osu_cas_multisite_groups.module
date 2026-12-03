@@ -524,17 +524,20 @@ const OSU_CAS_MULTI_GROUP_BUNDLES = [
 /**
  * Content types that may stand outside the group structure.
  *
- * A publication is cited by URL and belongs to its authors, not to one unit; a
- * profile follows the person; simple tabs, webforms and live feeds are building
- * blocks placed into a page rather than content a unit owns. Everything else is
- * a unit's content and must say which unit.
+ * A publication is cited by URL and belongs to its authors, not to one unit,
+ * and a profile follows the person. Everything else is a unit's content and
+ * must say which unit -- including webforms and live feeds, which were exempt
+ * until 1.40.0 as "building blocks" but in practice have always been created
+ * inside a group (all 98 webforms and all 25 feeds were grouped when the
+ * exemption was dropped).
+ *
+ * Simple tabs stay listed only because the bundle has no group_node plugin
+ * installed, so there is nothing to choose; the type has no content.
  */
 const OSU_CAS_GROUPLESS_BUNDLES = [
   'publications',
   'osu_profile',
   'osu_simple_tabs',
-  'webform',
-  'feed',
 ];
 
 /**
@@ -681,6 +684,13 @@ const OSU_CAS_DOMAIN_FIELDS = [
  * anybody edited them.
  */
 function osu_cas_multisite_groups_node_presave(\Drupal\node\NodeInterface $node): void {
+  // Listed until its insert hooks have run; see
+  // osu_cas_multisite_groups_group_content_insert().
+  if ($node->isNew()) {
+    $inserting = &drupal_static('osu_cas_multisite_groups_inserting_nodes', []);
+    $inserting[$node->uuid()] = TRUE;
+  }
+
   if (!$node->hasField('field_domain_access') || !$node->get('field_domain_access')->isEmpty()) {
     return;
   }
@@ -852,3 +862,162 @@ function osu_cas_multisite_groups_views_plugins_access_alter(array &$plugins): v
     $plugins['group_permission']['class'] = CasGroupPermission::class;
   }
 }
+
+/**
+ * Whether pathauto generates this node's alias.
+ *
+ * False for a hand-set alias and for the migrated content whose aliases were
+ * carried over with pathauto switched off; none of that is touched below.
+ */
+function _osu_cas_multisite_groups_alias_is_automatic(NodeInterface $node): bool {
+  return \Drupal::hasService('pathauto.generator')
+    && $node->hasField('path')
+    && (int) $node->get('path')->pathauto === \Drupal\pathauto\PathautoState::CREATE;
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for node.
+ *
+ * Notes the node as created in this request, for the group_content hooks
+ * below. This runs at the end of the node's insert; until then the node is
+ * still listed as being inserted by osu_cas_multisite_groups_node_presave().
+ */
+function osu_cas_multisite_groups_node_insert(NodeInterface $node): void {
+  $created = &drupal_static('osu_cas_multisite_groups_new_nodes', []);
+  $created[$node->id()] = TRUE;
+  $inserting = &drupal_static('osu_cas_multisite_groups_inserting_nodes', []);
+  unset($inserting[$node->uuid()]);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_presave() for group_content.
+ *
+ * Remembers the alias a just-created node holds before it joins a group.
+ *
+ * Group's "create in group" pages, and code, save the node first and the
+ * relationship second. The node's first alias then lasts a moment before
+ * Group's re-save replaces it with the group one, and the redirect module
+ * dutifully keeps a redirect from an address nobody ever saw. The insert hook
+ * below removes exactly that redirect, so it needs to know the address.
+ *
+ * Only for nodes created in this request. An existing node being placed in a
+ * group really is changing URL, and keeps its redirect.
+ */
+function osu_cas_multisite_groups_group_content_presave(\Drupal\group\Entity\GroupRelationshipInterface $relationship): void {
+  if (!$relationship->isNew() || !str_starts_with($relationship->getPluginId(), 'group_node:')) {
+    return;
+  }
+  $node = $relationship->getEntity();
+  $created = &drupal_static('osu_cas_multisite_groups_new_nodes', []);
+  if (!$node instanceof NodeInterface || empty($created[$node->id()]) || !_osu_cas_multisite_groups_alias_is_automatic($node)) {
+    return;
+  }
+  $first = &drupal_static('osu_cas_multisite_groups_first_aliases', []);
+  foreach (\Drupal::entityTypeManager()->getStorage('path_alias')->loadByProperties(['path' => '/node/' . $node->id()]) as $alias) {
+    $first[$node->id()][$alias->getAlias()] = $alias->language()->getId();
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for group_content.
+ *
+ * Leaves a new group-placed node with one alias and no stray redirect.
+ *
+ * Pathauto aliases a node while it is being saved, but the group relationship
+ * is written by a separate save, and Group re-saves the node when that
+ * happens. Left alone, the two passes gave a new node a plain bundle alias
+ * that changed on its first edit, or two identical rows, or a redirect from
+ * an address nobody ever saw, depending on the route. D7 gave group content
+ * its group path from the start, in one alias.
+ *
+ * @see \Drupal\osu_groups_basic_group\Hook\OsuGroupsBasicGroupPathautoHooks::pathautoPatternAlter()
+ * @see \Drupal\group\Entity\GroupRelationship::postSave()
+ *
+ * @see osu_cas_multisite_groups_group_content_presave()
+ */
+function osu_cas_multisite_groups_group_content_insert(\Drupal\group\Entity\GroupRelationshipInterface $relationship): void {
+  if (!str_starts_with($relationship->getPluginId(), 'group_node:')) {
+    return;
+  }
+  $nid = $relationship->getEntityId();
+  $alias_storage = \Drupal::entityTypeManager()->getStorage('path_alias');
+
+  // Group chosen on the node form: this relationship is being saved in the
+  // middle of the node's own insert (see the node presave and insert hooks).
+  // Group has just re-saved the node, which aliased it, and pathauto's insert
+  // pass is still to come and will alias it again -- with the group pattern,
+  // now that the alter covers insert. Remove the first row so the node ends
+  // up with one alias rather than two identical ones.
+  $node = $relationship->getEntity();
+  $inserting = &drupal_static('osu_cas_multisite_groups_inserting_nodes', []);
+  if ($node instanceof NodeInterface && isset($inserting[$node->uuid()])) {
+    if (_osu_cas_multisite_groups_alias_is_automatic($node)) {
+      $alias_storage->delete($alias_storage->loadByProperties(['path' => '/node/' . $nid]));
+    }
+    return;
+  }
+
+  // Group added just after the node was created: drop the redirect from the
+  // node's momentary first alias.
+  $first = &drupal_static('osu_cas_multisite_groups_first_aliases', []);
+  if (empty($first[$nid]) || !\Drupal::hasService('redirect.repository')) {
+    return;
+  }
+  $current = [];
+  foreach ($alias_storage->loadByProperties(['path' => '/node/' . $nid]) as $alias) {
+    $current[$alias->getAlias()] = TRUE;
+  }
+  foreach ($first[$nid] as $old_alias => $langcode) {
+    if (isset($current[$old_alias])) {
+      continue;
+    }
+    $redirect = \Drupal::service('redirect.repository')->findMatchingRedirect(ltrim($old_alias, '/'), [], $langcode);
+    if ($redirect && in_array($redirect->getRedirect()['uri'] ?? '', ["internal:/node/$nid", "entity:node/$nid"], TRUE)) {
+      $redirect->delete();
+    }
+  }
+  unset($first[$nid]);
+}
+
+/**
+ * Implements hook_entity_delete().
+ *
+ * Removes the alias and redirect a deleted group-placed node leaves behind.
+ *
+ * Deleting a node removes its redirects (redirect_entity_predelete) and its
+ * alias. Group then deletes the node's relationships and, for each, re-saves
+ * the node object it still holds (GroupRelationship::postDelete). That save
+ * aliases the node afresh -- it is no longer in a group, so the alias differs
+ * -- and the redirect module records a redirect from the old alias to a node
+ * that no longer exists. Twenty-four such redirects had built up in the three
+ * months after launch.
+ *
+ * This is the generic entity hook, not the node one, because Group's cleanup
+ * is itself a hook_entity_delete(): hooks run in module order and this module
+ * sorts after "group", so by the time this runs the damage is done and can be
+ * swept. Nothing else is left behind; the re-save writes no field data.
+ */
+function osu_cas_multisite_groups_entity_delete(\Drupal\Core\Entity\EntityInterface $entity): void {
+  if (!$entity instanceof NodeInterface) {
+    return;
+  }
+  $nid = $entity->id();
+  $manager = \Drupal::entityTypeManager();
+
+  $alias_storage = $manager->getStorage('path_alias');
+  if ($aliases = $alias_storage->loadByProperties(['path' => '/node/' . $nid])) {
+    $alias_storage->delete($aliases);
+  }
+
+  if ($manager->hasDefinition('redirect')) {
+    $redirect_storage = $manager->getStorage('redirect');
+    $rids = $redirect_storage->getQuery()
+      ->accessCheck(FALSE)
+      ->condition('redirect_redirect__uri', ["internal:/node/$nid", "entity:node/$nid"], 'IN')
+      ->execute();
+    if ($rids) {
+      $redirect_storage->delete($redirect_storage->loadMultiple($rids));
+    }
+  }
+}
+
