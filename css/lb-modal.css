@@ -42,3 +42,17 @@
 .ui-dialog:has(> #layout-builder-modal) {
   max-width: 1200px;
 }
+
+/**
+ * CKEditor's Maximize button makes every ancestor of the editor
+ * position: static (and strips their classes, hence no .ui-dialog here) so
+ * the editor can sit at the top left of the page. It then fires a window
+ * resize, and core's dialog auto-resize answers by re-centring the dialog:
+ * jQuery UI puts it back to position: relative with a left offset of half
+ * the viewport, dragging the maximized editor half off the right edge.
+ * Hold the dialog static for as long as the editor inside is maximized;
+ * restoring the editor puts the dialog's own styles back.
+ */
+div:has(> #layout-builder-modal .cke_maximized) {
+  position: static !important;
+}
