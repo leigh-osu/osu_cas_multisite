@@ -4,3 +4,31 @@ ckeditor-modal-focus:
   dependencies:
     - core/jquery
     - core/drupal.dialog
+
+ckeditor5.skip-list-item-ids:
+  js:
+    js/ckeditor5/skip-list-item-ids.js: {}
+  dependencies:
+    - core/ckeditor5
+
+ckeditor5.linked-media-anywhere:
+  js:
+    js/ckeditor5/linked-media-anywhere.js: {}
+  dependencies:
+    - core/ckeditor5
+
+ckeditor5.icon-picker:
+  js:
+    js/ckeditor5/icon-picker.js: {}
+  css:
+    component:
+      css/ckeditor5.icon-picker.css: {}
+  dependencies:
+    - core/ckeditor5
+    - core/ckeditor5.htmlSupport
+    - core/drupal
+
+ckeditor5.icon-picker.admin:
+  css:
+    theme:
+      css/ckeditor5.icon-picker.admin.css: {}

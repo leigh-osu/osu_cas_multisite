@@ -1,0 +1,133 @@
+# CKEditor 5 plugins for the CAS platform.
+
+# Paragraph indent with the CAS classes.
+#
+# Core's Indent plugin only indents list items; outside a list the buttons sit
+# greyed out. IndentBlock ships in the same core bundle (core/ckeditor5.indent)
+# and makes them work on paragraphs. It is configured with the indent-1..3
+# classes the CKEditor 4 indentblock plugin wrote, so content indented before
+# and after the switch carries the same markup and manzanita styles both.
+# Buttonless: it rides along whenever a toolbar has the indent buttons.
+osu_cas_multisite_editor_indent_block:
+  ckeditor5:
+    plugins:
+      - indent.IndentBlock
+    config:
+      indentBlock:
+        classes:
+          - indent-1
+          - indent-2
+          - indent-3
+  drupal:
+    label: 'Paragraph indent (CAS classes)'
+    library: core/ckeditor5.indent
+    elements:
+      - <p class="indent-1 indent-2 indent-3">
+    conditions:
+      plugins:
+        - ckeditor5_indent
+
+# Keeps CKEditor's own list bookkeeping out of saved content. Buttonless: on
+# wherever the list buttons are.
+# - The plugin leaves out the internal data-list-item-id attributes (see the
+#   JS file).
+# - Marker formatting is off: with it on, a list item whose whole text is
+#   bold or italic is saved as <li class="ck-list-marker-bold">, a class that
+#   only CKEditor's own stylesheet gives any meaning.
+osu_cas_multisite_editor_skip_list_item_ids:
+  ckeditor5:
+    plugins:
+      - osuCasMultisiteEditor.SkipListItemIds
+    config:
+      list:
+        enableListItemMarkerFormatting: false
+  drupal:
+    label: 'Lists without internal item ids'
+    library: osu_cas_multisite_editor/ckeditor5.skip-list-item-ids
+    elements: false
+    conditions:
+      plugins:
+        - ckeditor5_list
+
+# Keeps elements that are empty on purpose.
+#
+# CKEditor 5 throws away an inline element with nothing inside it, which is
+# exactly what an icon is (<span class="fa-solid fa-leaf"></span>, and the
+# older <i class="icon-osu-…"></i>) and what a CKEditor 4 anchor is
+# (<a name="top"></a>). Without allowEmpty the first save of any page drops
+# every icon on it.
+#
+# EmptyBlock does the same for blocks. An empty <div id="…"></div> is where an
+# embedded widget draws itself (the Localist events calendar, Facebook's
+# fb-root, a Mailchimp form's response area); lose the div and the script
+# beside it has nowhere to put its output. It also stops CKEditor writing a
+# &nbsp; into blocks that arrived empty. A paragraph an editor leaves blank
+# is still saved with its &nbsp;, as before.
+#
+# Buttonless: on wherever markup can be edited in source view, which is every
+# format that can hold such elements.
+osu_cas_multisite_editor_keep_empty_inline:
+  ckeditor5:
+    plugins:
+      - htmlSupport.GeneralHtmlSupport
+      - htmlSupport.EmptyBlock
+    config:
+      htmlSupport:
+        allowEmpty:
+          - span
+          - i
+          - a
+  drupal:
+    label: 'Keep empty elements (icons, anchors, widget placeholders)'
+    library: core/ckeditor5.htmlSupport
+    elements: false
+    conditions:
+      plugins:
+        - ckeditor5_sourceEditing
+
+# Keeps the link on an embedded media item that sits inside a paragraph,
+# heading or inline formatting rather than standing alone, which is how
+# CKEditor 4 content mostly wrote linked images. Buttonless: on wherever
+# media can be embedded and linked. See the JS file.
+osu_cas_multisite_editor_linked_media_anywhere:
+  ckeditor5:
+    plugins:
+      - osuCasMultisiteEditor.LinkedMediaAnywhere
+  drupal:
+    label: 'Linked media inside other elements'
+    library: osu_cas_multisite_editor/ckeditor5.linked-media-anywhere
+    elements: false
+    conditions:
+      plugins:
+        - ckeditor5_link
+        - media_media
+
+# Icon picker: a toolbar button that inserts an OSU brand icon or a Font
+# Awesome icon as <span class="…"></span>, the markup the CKEditor 4 "OSU
+# Icons" dialog wrote and the content is already full of.
+#
+# A stopgap until the contrib UI Icons module can be used (its supported
+# releases need Drupal 11). To replace it: take osuCasIcon off the toolbars
+# and delete this definition, the ckeditor5.icon-picker library and the files
+# it names, and src/Plugin/CKEditor5Plugin/IconPicker.php. Stored icons are
+# plain markup and do not depend on any of it. See js/ckeditor5/icon-picker.js.
+osu_cas_multisite_editor_icon_picker:
+  ckeditor5:
+    plugins:
+      - htmlSupport.GeneralHtmlSupport
+      - osuCasMultisiteEditor.IconPicker
+    config:
+      htmlSupport:
+        allowEmpty:
+          - span
+  drupal:
+    label: 'Icon picker'
+    class: Drupal\osu_cas_multisite_editor\Plugin\CKEditor5Plugin\IconPicker
+    library: osu_cas_multisite_editor/ckeditor5.icon-picker
+    admin_library: osu_cas_multisite_editor/ckeditor5.icon-picker.admin
+    toolbar_items:
+      osuCasIcon:
+        label: 'Insert icon'
+    elements:
+      - <span>
+      - <span class>

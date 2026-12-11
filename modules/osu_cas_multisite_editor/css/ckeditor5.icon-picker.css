@@ -1,0 +1,125 @@
+/*
+ * Icon picker panel (CKEditor 5 toolbar dropdown).
+ *
+ * The panel is drawn inside whatever page the editor is on: the admin theme's
+ * node form, or the Layout Builder dialog, which has a dark form theme of its
+ * own that restyles every label, input, select and button it can reach. Hence
+ * the !important on anything those themes set: this panel has to look the
+ * same in both.
+ */
+.ck.ck-dropdown__panel .osu-cas-icon-picker {
+  box-sizing: border-box !important;
+  width: 26rem;
+  max-width: 90vw;
+  padding: 0.6rem !important;
+  background: #fff !important;
+  color: #222 !important;
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+  text-align: left;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0 0 0.5rem !important;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__row label {
+  display: flex !important;
+  flex: 1;
+  gap: 0.3rem;
+  align-items: center;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #222 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__row select,
+.osu-cas-icon-picker .osu-cas-icon-picker__row input[type="search"] {
+  flex: 1;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0;
+  height: 2rem !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0.25rem 0.4rem !important;
+  border: 1px solid #8e929c !important;
+  border-radius: 2px !important;
+  background-color: #fff !important;
+  box-shadow: none !important;
+  color: #222 !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__row select {
+  padding-right: 1.4rem !important;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__tab {
+  flex: 1;
+  height: 2rem !important;
+  margin: 0 !important;
+  padding: 0.3rem !important;
+  border: 1px solid #8e929c !important;
+  border-radius: 2px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #222 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  text-transform: none !important;
+  cursor: pointer;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__tab[aria-pressed="true"] {
+  border-color: #222 !important;
+  background: #222 !important;
+  color: #fff !important;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
+  gap: 2px;
+  height: 15rem;
+  overflow-y: auto;
+  align-content: start;
+  border: 1px solid #d3d4d9;
+  background: #f3f4f5;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__grid[hidden] {
+  display: none;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: 2.4rem !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 2px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__icon > span {
+  color: #222 !important;
+  font-size: 20px !important;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__icon:hover,
+.osu-cas-icon-picker .osu-cas-icon-picker__icon:focus {
+  border-color: #003eb3 !important;
+  outline: none;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__icon[hidden] {
+  display: none;
+}
+.osu-cas-icon-picker .osu-cas-icon-picker__status {
+  margin: 0.4rem 0 0 !important;
+  color: #55565b !important;
+  font-size: 13px !important;
+}
