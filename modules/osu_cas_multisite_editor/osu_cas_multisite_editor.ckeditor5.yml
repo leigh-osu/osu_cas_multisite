@@ -128,6 +128,28 @@ osu_cas_multisite_editor_icon_picker:
     toolbar_items:
       osuCasIcon:
         label: 'Insert icon'
-    elements:
-      - <span>
-      - <span class>
+    # No elements claimed, deliberately. Claiming <span> made every format
+    # that lists <span> under "Manually editable HTML tags" (Basic HTML)
+    # fail validation with "already supported by the Icon picker plugin",
+    # whether or not the button was on its toolbar. The formats the button is
+    # on do not restrict markup, so the span needs no claiming there.
+    elements: false
+
+# "Light button" and "Dark button" as a choice of one: turning one on under
+# Link properties turns the other off. Buttonless: on wherever link styles are
+# in use. Any link style whose class starts with cas-button- is part of the
+# group. See the JS file.
+osu_cas_multisite_editor_exclusive_button_styles:
+  ckeditor5:
+    plugins:
+      - osuCasMultisiteEditor.ExclusiveButtonStyles
+    config:
+      osuCasExclusiveButtonStyles:
+        classPrefix: cas-button-
+  drupal:
+    label: 'Button link styles are mutually exclusive'
+    library: osu_cas_multisite_editor/ckeditor5.exclusive-button-styles
+    elements: false
+    conditions:
+      plugins:
+        - ckeditor_link_styles_linkStyles

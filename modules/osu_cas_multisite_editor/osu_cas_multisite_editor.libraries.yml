@@ -32,3 +32,9 @@ ckeditor5.icon-picker.admin:
   css:
     theme:
       css/ckeditor5.icon-picker.admin.css: {}
+
+ckeditor5.exclusive-button-styles:
+  js:
+    js/ckeditor5/exclusive-button-styles.js: {}
+  dependencies:
+    - core/ckeditor5
