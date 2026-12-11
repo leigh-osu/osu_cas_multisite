@@ -31,3 +31,8 @@ ckeditor5.exclusive-button-styles:
     js/ckeditor5/exclusive-button-styles.js: {}
   dependencies:
     - core/ckeditor5
+
+ckeditor5.source-in-dialog:
+  css:
+    component:
+      css/ckeditor5.source-in-dialog.css: {}

@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * @file
+ * CKEditor 5 configuration for the CAS platform.
+ */
+
+/**
+ * Implements hook_library_info_alter().
+ *
+ * Rides the dialog fix along with CKEditor 5 itself, so every editor gets it
+ * whichever plugins its text format enables. See
+ * css/ckeditor5.source-in-dialog.css for the why.
+ */
+function osu_cas_multisite_editor_library_info_alter(array &$libraries, string $extension): void {
+  if ($extension === 'core' && isset($libraries['ckeditor5'])) {
+    $libraries['ckeditor5']['dependencies'][] = 'osu_cas_multisite_editor/ckeditor5.source-in-dialog';
+  }
+}

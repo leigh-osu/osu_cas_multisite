@@ -1,0 +1,16 @@
+/**
+ * @file
+ * CKEditor 5 source editing inside the Layout Builder block dialog.
+ *
+ * CKEditor sizes its source view by letting a hidden copy of the markup set
+ * the height of the area, with the textarea absolutely positioned at
+ * height: 100% to fill it. The dialog's form theme (bootstrap_styles, light
+ * and dark) sets "#layout-builder-modal textarea { height: auto }", and that
+ * id selector outranks CKEditor's rule, so the textarea shrank to a single
+ * line while the area around it stayed full size. Fullscreen mode moves the
+ * editor out of the dialog, which is why it was unaffected.
+ */
+#layout-builder-modal .ck-source-editing-area textarea,
+.ui-dialog .ck-source-editing-area textarea {
+  height: 100%;
+}
