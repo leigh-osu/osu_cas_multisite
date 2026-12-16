@@ -189,7 +189,7 @@ abstract class CasGroupPlacementActionBase extends ViewsBulkOperationsActionBase
   protected function relationshipsToRemove(NodeInterface $node): array {
     $target = $this->getTargetGroup();
     $source = $this->getSourceGroup();
-    $relationships = $this->entityTypeManager->getStorage('group_content')
+    $relationships = $this->entityTypeManager->getStorage(entitygroupfield_get_group_relationship_id())
       ->loadByEntity($node, 'group_node:' . $node->bundle());
     return array_filter($relationships, fn($relationship) =>
       $relationship->getGroupId() != $target->id()

@@ -15,5 +15,7 @@ dependencies:
   # domain filter and column depend on.
   - domain:domain_source
   - group:group
+  # Its helpers name the relationship entity types for Group 2 and Group 3.
+  - entitygroupfield:entitygroupfield
   - group_content_menu:group_content_menu
   - osu_cas_multisite:osu_cas_multisite

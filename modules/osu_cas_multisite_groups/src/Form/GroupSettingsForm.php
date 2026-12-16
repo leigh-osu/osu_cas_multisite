@@ -55,7 +55,7 @@ class GroupSettingsForm extends FormBase {
     $form_state->set('group', $group);
 
     $options = [];
-    foreach ($this->entityTypeManager->getStorage('group_content_type')->loadMultiple() as $gct) {
+    foreach ($this->entityTypeManager->getStorage(entitygroupfield_get_group_relationship_type_id())->loadMultiple() as $gct) {
       if ($gct->getGroupTypeId() !== $group->getGroupType()->id()) {
         continue;
       }

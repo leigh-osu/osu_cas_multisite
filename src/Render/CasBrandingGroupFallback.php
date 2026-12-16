@@ -54,7 +54,12 @@ class CasBrandingGroupFallback implements RenderCallbackInterface {
     $meta->addCacheTags(['config:system.site']);
 
     // A node with a group is upstream's to label.
-    if (\Drupal::service('osu_groups.group_handler')->getGroupContentFromNode($node)) {
+    // osu_groups 3 (Group 3) renamed the handler method.
+    $handler = \Drupal::service('osu_groups.group_handler');
+    $in_group = method_exists($handler, 'getGroupRelationshipFromNode')
+      ? $handler->getGroupRelationshipFromNode($node)
+      : $handler->getGroupContentFromNode($node);
+    if ($in_group) {
       $meta->applyTo($build);
       return $build;
     }

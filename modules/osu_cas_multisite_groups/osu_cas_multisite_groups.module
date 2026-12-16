@@ -309,7 +309,7 @@ function _osu_cas_multisite_groups_adopt_pending_group(array $element, FormState
     ->getStorage(entitygroupfield_get_group_relationship_type_id())
     ->getRelationshipTypeId($group->getGroupType()->id(), $widget_state['entity_plugin_id']);
 
-  $relationship = \Drupal::entityTypeManager()->getStorage('group_content')->create([
+  $relationship = \Drupal::entityTypeManager()->getStorage(entitygroupfield_get_group_relationship_id())->create([
     'type' => $relationship_type_id,
     'gid' => $group->id(),
   ]);
@@ -890,7 +890,10 @@ function osu_cas_multisite_groups_node_insert(NodeInterface $node): void {
 }
 
 /**
- * Implements hook_ENTITY_TYPE_presave() for group_content.
+ * Implements hook_ENTITY_TYPE_presave() for group_content (Group 2).
+ *
+ * Group 3 names the entity type group_relationship; that hook is
+ * osu_cas_multisite_groups_group_relationship_presave() below.
  *
  * Remembers the alias a just-created node holds before it joins a group.
  *
@@ -919,7 +922,10 @@ function osu_cas_multisite_groups_group_content_presave(\Drupal\group\Entity\Gro
 }
 
 /**
- * Implements hook_ENTITY_TYPE_insert() for group_content.
+ * Implements hook_ENTITY_TYPE_insert() for group_content (Group 2).
+ *
+ * Group 3 names the entity type group_relationship; that hook is
+ * osu_cas_multisite_groups_group_relationship_insert() below.
  *
  * Leaves a new group-placed node with one alias and no stray redirect.
  *
@@ -1021,3 +1027,20 @@ function osu_cas_multisite_groups_entity_delete(\Drupal\Core\Entity\EntityInterf
   }
 }
 
+/**
+ * Implements hook_ENTITY_TYPE_presave() for group_relationship (Group 3).
+ *
+ * @see osu_cas_multisite_groups_group_content_presave()
+ */
+function osu_cas_multisite_groups_group_relationship_presave(\Drupal\group\Entity\GroupRelationshipInterface $relationship): void {
+  osu_cas_multisite_groups_group_content_presave($relationship);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_insert() for group_relationship (Group 3).
+ *
+ * @see osu_cas_multisite_groups_group_content_insert()
+ */
+function osu_cas_multisite_groups_group_relationship_insert(\Drupal\group\Entity\GroupRelationshipInterface $relationship): void {
+  osu_cas_multisite_groups_group_content_insert($relationship);
+}

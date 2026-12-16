@@ -42,7 +42,7 @@ class MyGroupsController extends ControllerBase {
     uasort($groups, fn($a, $b) => strcasecmp($a->label(), $b->label()));
 
     $items = [];
-    $cache_tags = ['group_content_list'];
+    $cache_tags = [entitygroupfield_get_group_relationship_id() . '_list'];
     foreach ($groups as $group) {
       $items[] = $group->toLink()->toRenderable();
       $cache_tags = array_merge($cache_tags, $group->getCacheTags());
@@ -68,7 +68,7 @@ class MyGroupsController extends ControllerBase {
       && !empty($this->membershipLoader->loadByUser($account));
     return AccessResult::allowedIf($has_membership)
       ->addCacheContexts(['user'])
-      ->addCacheTags(['group_content_list']);
+      ->addCacheTags([entitygroupfield_get_group_relationship_id() . '_list']);
   }
 
 }

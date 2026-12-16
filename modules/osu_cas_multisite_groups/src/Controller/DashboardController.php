@@ -50,7 +50,7 @@ class DashboardController extends ControllerBase {
       '#attached' => ['library' => ['osu_cas_multisite_groups/dashboard']],
       '#cache' => [
         'contexts' => ['user'],
-        'tags' => ['group_content_list'],
+        'tags' => [entitygroupfield_get_group_relationship_id() . '_list'],
       ],
     ];
   }

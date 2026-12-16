@@ -133,7 +133,7 @@ class CurrentGroup {
       return $this->menuLinkCounts[$id];
     }
     $this->menuLinkCounts[$id] = FALSE;
-    $storage = $this->entityTypeManager->getStorage('group_content');
+    $storage = $this->entityTypeManager->getStorage(entitygroupfield_get_group_relationship_id());
     foreach ($storage->loadByGroup($group) as $relationship) {
       if (!str_starts_with($relationship->getPluginId(), 'group_content_menu:')) {
         continue;

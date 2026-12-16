@@ -89,7 +89,7 @@ class CasGroupAddContentBlock extends BlockBase implements ContainerFactoryPlugi
     $cache->addCacheableDependency($group);
     // New content types, or a type newly enabled on the group type, change
     // this list.
-    $cache->addCacheTags(['config:node_type_list', 'config:group_content_type_list']);
+    $cache->addCacheTags(['config:node_type_list', 'config:' . entitygroupfield_get_group_relationship_type_id() . '_list']);
 
     $types = $this->availableTypes($group);
 
@@ -144,7 +144,7 @@ class CasGroupAddContentBlock extends BlockBase implements ContainerFactoryPlugi
     // Deliberately not 'administer nodes', which the 412 group content authors
     // hold and which would open every group's listing to all of them.
     $listing = NULL;
-    $cache->addCacheTags(['group_content_list']);
+    $cache->addCacheTags([entitygroupfield_get_group_relationship_id() . '_list']);
     $account = \Drupal::currentUser();
     if ($this->membershipLoader->load($group, $account) || $account->hasPermission('bypass node access')) {
       $listing = views_embed_view('group_content_listing', 'default', $group->id());
@@ -167,7 +167,7 @@ class CasGroupAddContentBlock extends BlockBase implements ContainerFactoryPlugi
    * Returns bundle => label for every node type this group can hold.
    */
   private function availableTypes($group): array {
-    $storage = $this->entityTypeManager->getStorage('group_content_type');
+    $storage = $this->entityTypeManager->getStorage(entitygroupfield_get_group_relationship_type_id());
     $node_types = $this->entityTypeManager->getStorage('node_type')->loadMultiple();
 
     $types = [];
@@ -205,7 +205,7 @@ class CasGroupAddContentBlock extends BlockBase implements ContainerFactoryPlugi
    * Builds one create link, or NULL when the user cannot use it.
    */
   private function createLink($group, string $bundle, string $label, CacheableMetadata $cache): ?array {
-    $url = Url::fromRoute('entity.group_content.create_form', [
+    $url = Url::fromRoute('entity.' . entitygroupfield_get_group_relationship_id() . '.create_form', [
       'group' => $group->id(),
       'plugin_id' => 'group_node:' . $bundle,
     ]);

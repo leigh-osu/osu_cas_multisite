@@ -74,7 +74,7 @@ class GroupMenuBreadcrumbBuilder implements BreadcrumbBuilderInterface {
     }
     // Menu links and group placements are content; a rename, re-parent or
     // re-home must rebuild the trail.
-    $breadcrumb->addCacheTags(['menu_link_content_list', 'group_content_list']);
+    $breadcrumb->addCacheTags(['menu_link_content_list', entitygroupfield_get_group_relationship_id() . '_list']);
 
     /** @var \Drupal\node\NodeInterface $node */
     $node = $route_match->getParameter('node');
