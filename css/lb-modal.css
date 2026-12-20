@@ -56,3 +56,37 @@
 div:has(> #layout-builder-modal .cke_maximized) {
   position: static !important;
 }
+
+/**
+ * Tables inside CKEditor 5 in the dark dialog.
+ *
+ * CKEditor 5 edits in the page, so the dialog's form theme reaches the
+ * content being edited. bootstrap_styles' dark theme styles every table in
+ * the dialog for its own admin tables: white text on table and td, a faint
+ * white bottom border, cells centred vertically and a translucent row hover.
+ * On a content table that is white text on white rows (only the dark header
+ * row and the cell holding the cursor stayed readable), no visible rule
+ * between rows, and a hover that swaps the row's own background for the dark
+ * dialog showing through. Those id selectors outrank everything the theme's
+ * editor stylesheet says, so each is put back here to what the same table
+ * shows on the page and in the fullscreen editor, which sits outside the
+ * dialog and never had the problem.
+ */
+#layout-builder-modal .ck-content table {
+  color: inherit;
+}
+
+#layout-builder-modal .ck-content td {
+  color: var(--bs-table-color-state, var(--bs-table-color-type, var(--bs-table-color, inherit)));
+  vertical-align: inherit;
+  transition: none;
+}
+
+#layout-builder-modal .ck-content td,
+#layout-builder-modal .ck-content th {
+  border-bottom-color: hsl(0, 0%, 75%);
+}
+
+#layout-builder-modal .ck-content tr:hover td:not(.ck-editor__nested-editable_focused) {
+  background-color: var(--bs-table-bg, transparent);
+}
