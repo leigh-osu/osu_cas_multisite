@@ -146,13 +146,23 @@ class GroupMenuBreadcrumbBuilder implements BreadcrumbBuilderInterface {
   }
 
   /**
-   * Returns the ids of the groups this node belongs to (oldest first).
+   * Returns the ids of the groups this node belongs to, primary group first.
+   *
+   * Through the relationship storage rather than a query of its own, so the
+   * order is the one editors set on the node form (CasGroupRelationshipStorage)
+   * and the first group here is the first group everywhere else.
    */
   protected function groupIds(NodeInterface $node): array {
-    return $this->database->query(
-      "SELECT gid FROM {group_relationship_field_data} WHERE entity_id = :nid AND plugin_id LIKE 'group_node:%' ORDER BY gid ASC",
-      [':nid' => $node->id()]
-    )->fetchCol();
+    if ($node->isNew()) {
+      return [];
+    }
+    $storage_id = $this->entityTypeManager->hasDefinition('group_relationship') ? 'group_relationship' : 'group_content';
+    $gids = [];
+    foreach ($this->entityTypeManager->getStorage($storage_id)->loadByEntity($node) as $relationship) {
+      $gid = (int) $relationship->getGroupId();
+      $gids[$gid] = $gid;
+    }
+    return array_values($gids);
   }
 
   /**

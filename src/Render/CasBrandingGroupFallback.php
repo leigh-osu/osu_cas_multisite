@@ -52,6 +52,18 @@ class CasBrandingGroupFallback implements RenderCallbackInterface {
     // points at.
     $meta->addCacheContexts(['url.site']);
     $meta->addCacheTags(['config:system.site']);
+    // And on which groups the node is in, and in what order: upstream caches
+    // the block per path with no tags, so a node moved to another group, or
+    // one whose groups were reordered, kept its old unit name in the header
+    // until the next cache rebuild. Group invalidates this tag whenever a
+    // relationship of the node is saved or deleted (the list tag is named
+    // after the entity type, group_content on Group 2).
+    if (!$node->isNew()) {
+      $meta->addCacheTags([
+        'group_content_list:entity:' . $node->id(),
+        'group_relationship_list:entity:' . $node->id(),
+      ]);
+    }
 
     // A node with a group is upstream's to label.
     if (\Drupal::service('osu_groups.group_handler')->getGroupContentFromNode($node)) {
@@ -120,13 +132,14 @@ class CasBrandingGroupFallback implements RenderCallbackInterface {
     if (!$nid) {
       return NULL;
     }
-    $gid = \Drupal::database()->query(
-      "SELECT gid FROM {group_relationship_field_data}
-       WHERE entity_id = :nid AND plugin_id LIKE 'group\\_node:%'
-       ORDER BY gid ASC",
-      [':nid' => $nid]
-    )->fetchField();
-    return $gid ? \Drupal::entityTypeManager()->getStorage('group')->load($gid) : NULL;
+    // The front page's primary group: the first relationship the handler
+    // returns, the same one the header uses when that page itself is viewed.
+    $node = \Drupal::entityTypeManager()->getStorage('node')->load($nid);
+    if (!$node instanceof NodeInterface) {
+      return NULL;
+    }
+    $relationship = \Drupal::service('osu_groups.group_handler')->getGroupContentFromNode($node);
+    return $relationship ? $relationship->getGroup() : NULL;
   }
 
 }

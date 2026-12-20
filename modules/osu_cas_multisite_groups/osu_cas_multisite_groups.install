@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * @file
+ * Update hooks for OSU CAS Multisite Groups.
+ */
+
+/**
+ * Adds the cas_weight column that keeps the order of a node's groups.
+ */
+function osu_cas_multisite_groups_update_10001(): string {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = [];
+  foreach (OSU_CAS_GROUP_RELATIONSHIP_ENTITY_TYPES as $entity_type_id) {
+    if (!\Drupal::entityTypeManager()->hasDefinition($entity_type_id)
+      || $manager->getFieldStorageDefinition('cas_weight', $entity_type_id)) {
+      continue;
+    }
+    $manager->installFieldStorageDefinition(
+      'cas_weight',
+      $entity_type_id,
+      'osu_cas_multisite_groups',
+      _osu_cas_multisite_groups_weight_field_definition()
+    );
+    $installed[] = $entity_type_id;
+  }
+  return $installed
+    ? 'cas_weight installed on ' . implode(', ', $installed) . '.'
+    : 'cas_weight was already installed.';
+}
