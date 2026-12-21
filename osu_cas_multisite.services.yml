@@ -4,3 +4,7 @@ services:
     arguments: ['@current_user', '@entity_type.manager']
     tags:
       - { name: event_subscriber }
+  osu_cas_multisite.upload_filename:
+    class: Drupal\osu_cas_multisite\EventSubscriber\UploadFilenameSubscriber
+    tags:
+      - { name: event_subscriber }
