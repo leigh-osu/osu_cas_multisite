@@ -90,3 +90,11 @@ div:has(> #layout-builder-modal .cke_maximized) {
 #layout-builder-modal .ck-content tr:hover td:not(.ck-editor__nested-editable_focused) {
   background-color: var(--bs-table-bg, transparent);
 }
+
+/* The cell being edited sits in the hovered row, so the dialog's dark row
+ * hover reached it too and put the dark text above on a dark cell. It keeps
+ * CKEditor's own focused-cell background, as in the fullscreen editor. */
+#layout-builder-modal .ck-content tr:hover td.ck-editor__nested-editable_focused,
+#layout-builder-modal .ck-content tr:hover td.ck-editor__nested-editable:focus {
+  background-color: var(--ck-color-widget-editable-focus-background, #fff);
+}

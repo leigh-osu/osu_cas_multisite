@@ -16,4 +16,10 @@ function osu_cas_multisite_editor_library_info_alter(array &$libraries, string $
   if ($extension === 'core' && isset($libraries['ckeditor5'])) {
     $libraries['ckeditor5']['dependencies'][] = 'osu_cas_multisite_editor/ckeditor5.source-in-dialog';
   }
+  // Beside core's own ckeditor5.dialog.fix.js, which ckeditor5.module adds to
+  // the same library. See js/dialog-allow-detached-editor.js for the why.
+  if ($extension === 'core' && isset($libraries['drupal.dialog'])) {
+    $path = '/' . \Drupal::service('extension.list.module')->getPath('osu_cas_multisite_editor');
+    $libraries['drupal.dialog']['js'][$path . '/js/dialog-allow-detached-editor.js'] = [];
+  }
 }
