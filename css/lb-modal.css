@@ -98,3 +98,34 @@ div:has(> #layout-builder-modal .cke_maximized) {
 #layout-builder-modal .ck-content tr:hover td.ck-editor__nested-editable:focus {
   background-color: var(--ck-color-widget-editable-focus-background, #fff);
 }
+
+/* Form tables in the dialog (the rows of a paragraphs field: accordion items
+ * and sections, tab items, and the like). The dialog is drawn in the site
+ * theme, whose content-table rules give every cell a white background and a
+ * stripe layer, while the dialog's dark theme makes the text white: labels
+ * and summaries were white on white. Those tables are part of the form, not
+ * content, so they take the dialog's own background. Tables inside the editor
+ * are content and are dealt with above. */
+#layout-builder-modal table:not(.ck-content table) > :not(caption) > * > * {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* Their header label and the collapsed-row summary carry dark greys meant
+ * for a white page; on the dialog's background they take its text colour,
+ * the summary a little dimmer so the row label still leads. */
+#layout-builder-modal table:not(.ck-content table) th .label {
+  color: inherit;
+}
+
+#layout-builder-modal table:not(.ck-content table) .paragraphs-description .summary-content {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Links in the editing area: the dialog's light-blue link colour is for its
+ * dark chrome. On the editor's white page they take the link colour the
+ * content has on the site and in the fullscreen editor. !important because
+ * the dialog theme sets its own with it (.ui-widget-content a). */
+#layout-builder-modal .ck-content a:not(.btn, .ck-button) {
+  color: var(--bs-link-color, #d73f09) !important;
+}
