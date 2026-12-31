@@ -62,3 +62,47 @@ function osu_cas_multisite_groups_post_update_restore_names_after_group_3(): str
     ? (string) t('Restored names in @count views: @views.', ['@count' => count($repaired), '@views' => implode(', ', $repaired)])
     : (string) t('No views needed restoring.');
 }
+
+/**
+ * Gives back the relationship field permissions lost in the Group 3 upgrade.
+ *
+ * Group 3 renames the group_content entity type to group_relationship, and
+ * with it the Field UI permissions "administer group_content display",
+ * "... fields" and "... form display". Core drops the old names from every
+ * role that held them, because they no longer exist, and grants nothing in
+ * their place. Architect and DX Administrator held all three; this grants
+ * them the renamed permissions.
+ *
+ * Does nothing on Group 2, on a site without those roles, and when run again.
+ */
+function osu_cas_multisite_groups_post_update_relationship_field_permissions_after_group_3(): string {
+  if (!\Drupal::entityTypeManager()->hasDefinition('group_relationship')) {
+    return (string) t('Group 2 is installed; nothing to grant.');
+  }
+
+  $wanted = [
+    'administer group_relationship display',
+    'administer group_relationship fields',
+    'administer group_relationship form display',
+  ];
+  $available = array_keys(\Drupal::service('user.permissions')->getPermissions());
+  $wanted = array_intersect($wanted, $available);
+
+  $granted = [];
+  $roles = \Drupal::entityTypeManager()->getStorage('user_role')->loadMultiple(['architect', 'dx_administrator']);
+  foreach ($roles as $role) {
+    $missing = array_filter($wanted, static fn (string $permission): bool => !$role->hasPermission($permission));
+    if (!$missing || $role->isAdmin()) {
+      continue;
+    }
+    foreach ($missing as $permission) {
+      $role->grantPermission($permission);
+    }
+    $role->save();
+    $granted[] = $role->label();
+  }
+
+  return $granted
+    ? (string) t('Granted the relationship field permissions to: @roles.', ['@roles' => implode(', ', $granted)])
+    : (string) t('No role needed the relationship field permissions.');
+}

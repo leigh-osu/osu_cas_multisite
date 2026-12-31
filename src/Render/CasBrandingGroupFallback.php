@@ -143,7 +143,11 @@ class CasBrandingGroupFallback implements RenderCallbackInterface {
     if (!$node instanceof NodeInterface) {
       return NULL;
     }
-    $relationship = \Drupal::service('osu_groups.group_handler')->getGroupContentFromNode($node);
+    // osu_groups 3 (Group 3) renamed the handler method.
+    $handler = \Drupal::service('osu_groups.group_handler');
+    $relationship = method_exists($handler, 'getGroupRelationshipFromNode')
+      ? $handler->getGroupRelationshipFromNode($node)
+      : $handler->getGroupContentFromNode($node);
     return $relationship ? $relationship->getGroup() : NULL;
   }
 
