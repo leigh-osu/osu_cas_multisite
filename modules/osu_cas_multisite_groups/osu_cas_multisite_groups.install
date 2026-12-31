@@ -28,3 +28,24 @@ function osu_cas_multisite_groups_update_10001(): string {
     ? 'cas_weight installed on ' . implode(', ', $installed) . '.'
     : 'cas_weight was already installed.';
 }
+
+/**
+ * Implements hook_update_dependencies().
+ *
+ * In the upgrade that brings Drupal 11 and Group 3 together,
+ * search_update_11401() installs a module. Group 3 reacts to every module
+ * install by creating the membership relationship types it believes are
+ * missing, and before its own 2 to 3 updates have renamed the stored ones it
+ * finds none, so the install fails ("Attempt to create a field without a
+ * field_name") and the update run stops. Running Group's updates first
+ * avoids that. Has no effect once either side has run.
+ */
+function osu_cas_multisite_groups_update_dependencies(): array {
+  $dependencies = [];
+  $search = \Drupal::service('update.update_hook_registry')->getAvailableUpdates('search');
+  $group = \Drupal::service('update.update_hook_registry')->getAvailableUpdates('group');
+  if (in_array(11401, $search, TRUE) && in_array(10306, $group, TRUE)) {
+    $dependencies['search'][11400] = ['group' => 10306];
+  }
+  return $dependencies;
+}
