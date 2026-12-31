@@ -14,6 +14,107 @@ use Drupal\node\NodeInterface;
 use Drupal\osu_cas_multisite_groups\Plugin\views\access\CasGroupPermission;
 
 /**
+ * The relationship entity type: group_content on Group 2, renamed in Group 3.
+ */
+const OSU_CAS_GROUP_RELATIONSHIP_ENTITY_TYPES = ['group_content', 'group_relationship'];
+
+/**
+ * Implements hook_entity_type_alter().
+ *
+ * Relationships load in the order editors gave them; see
+ * CasGroupRelationshipStorage.
+ */
+function osu_cas_multisite_groups_entity_type_alter(array &$entity_types): void {
+  foreach (OSU_CAS_GROUP_RELATIONSHIP_ENTITY_TYPES as $entity_type_id) {
+    if (isset($entity_types[$entity_type_id])
+      && $entity_types[$entity_type_id]->getStorageClass() === \Drupal\group\Entity\Storage\GroupRelationshipStorage::class) {
+      $entity_types[$entity_type_id]->setStorageClass(\Drupal\osu_cas_multisite_groups\CasGroupRelationshipStorage::class);
+    }
+  }
+}
+
+/**
+ * Implements hook_entity_base_field_info().
+ *
+ * The position of a relationship among the groups its entity is placed in.
+ * A base field rather than a configured one: the order applies to every
+ * relationship type a node can have, and there is one of those per content
+ * type.
+ */
+function osu_cas_multisite_groups_entity_base_field_info(\Drupal\Core\Entity\EntityTypeInterface $entity_type): array {
+  if (!in_array($entity_type->id(), OSU_CAS_GROUP_RELATIONSHIP_ENTITY_TYPES, TRUE)) {
+    return [];
+  }
+  return ['cas_weight' => _osu_cas_multisite_groups_weight_field_definition()];
+}
+
+/**
+ * The cas_weight field definition, shared with the update hook.
+ */
+function _osu_cas_multisite_groups_weight_field_definition(): \Drupal\Core\Field\BaseFieldDefinition {
+  return \Drupal\Core\Field\BaseFieldDefinition::create('integer')
+    ->setLabel(t('Order among groups'))
+    ->setDescription(t("Position among the groups the entity is placed in; the lowest is its primary group. Empty until the groups are reordered on the entity's form."))
+    ->setTranslatable(FALSE);
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_update() for node.
+ */
+function osu_cas_multisite_groups_node_update(NodeInterface $node): void {
+  _osu_cas_multisite_groups_store_group_order($node);
+}
+
+/**
+ * Stores the order the Groups widget was left in.
+ *
+ * The widget lets an editor drag a node's groups into order, and the first one
+ * is the node's primary group everywhere on the site. But entitygroupfield
+ * only saves changed rows and deletes removed ones: the order itself is
+ * dropped, and the form reopens in the order the groups were first added.
+ *
+ * By the time the node's insert and update hooks run, the field has saved its
+ * relationships and still lists them in the submitted order. When that
+ * differs from the stored order, each relationship is given its position as
+ * cas_weight, which CasGroupRelationshipStorage sorts on.
+ *
+ * Nothing is written when the order is unchanged, so a node saved by code, by
+ * its owner (who does not get the widget) or with its groups left alone costs
+ * one comparison, and content that was never reordered keeps empty weights.
+ */
+function _osu_cas_multisite_groups_store_group_order(NodeInterface $node): void {
+  if (!$node->hasField('entitygroupfield')) {
+    return;
+  }
+  $wanted = [];
+  $entity_type_id = NULL;
+  foreach ($node->get('entitygroupfield') as $item) {
+    $relationship = $item->entity;
+    if ($relationship && $relationship->id()) {
+      $wanted[] = (int) $relationship->id();
+      $entity_type_id = $relationship->getEntityTypeId();
+    }
+  }
+  if (count($wanted) < 2) {
+    return;
+  }
+  $stored = \Drupal::entityTypeManager()->getStorage($entity_type_id)->loadByEntity($node);
+  if (array_map('intval', array_keys($stored)) === $wanted) {
+    return;
+  }
+  foreach ($wanted as $weight => $id) {
+    $relationship = $stored[$id] ?? NULL;
+    if (!$relationship || !$relationship->hasField('cas_weight')) {
+      continue;
+    }
+    $current = $relationship->get('cas_weight')->value;
+    if ($current === NULL || (int) $current !== $weight) {
+      $relationship->set('cas_weight', $weight)->save();
+    }
+  }
+}
+
+/**
  * Implements hook_form_FORM_ID_alter() for node_osu_profile_edit_form.
  *
  * Profile owners reach this form through the basic_group-member
@@ -887,6 +988,7 @@ function osu_cas_multisite_groups_node_insert(NodeInterface $node): void {
   $created[$node->id()] = TRUE;
   $inserting = &drupal_static('osu_cas_multisite_groups_inserting_nodes', []);
   unset($inserting[$node->uuid()]);
+  _osu_cas_multisite_groups_store_group_order($node);
 }
 
 /**

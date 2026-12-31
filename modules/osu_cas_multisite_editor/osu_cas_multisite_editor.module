@@ -5,6 +5,8 @@
  * CKEditor 5 configuration for the CAS platform.
  */
 
+use Drupal\ckeditor5\Plugin\CKEditor5PluginDefinition;
+
 /**
  * Implements hook_library_info_alter().
  *
@@ -16,4 +18,31 @@ function osu_cas_multisite_editor_library_info_alter(array &$libraries, string $
   if ($extension === 'core' && isset($libraries['ckeditor5'])) {
     $libraries['ckeditor5']['dependencies'][] = 'osu_cas_multisite_editor/ckeditor5.source-in-dialog';
   }
+  // Beside core's own ckeditor5.dialog.fix.js, which ckeditor5.module adds to
+  // the same library. See js/dialog-allow-detached-editor.js for the why.
+  if ($extension === 'core' && isset($libraries['drupal.dialog'])) {
+    $path = '/' . \Drupal::service('extension.list.module')->getPath('osu_cas_multisite_editor');
+    $libraries['drupal.dialog']['js'][$path . '/js/dialog-allow-detached-editor.js'] = [];
+  }
+}
+
+/**
+ * Implements hook_ckeditor5_plugin_info_alter().
+ *
+ * CKEditor 5 takes "middle" as the vertical alignment every table cell has
+ * to begin with: the cell properties panel shows Middle selected on a cell
+ * nobody has touched, and choosing Middle stores nothing, because it is taken
+ * to be what the cell already has. The site's tables put cell text at the
+ * top, so a cell set to Middle in the editor went on showing at the top (a
+ * header cell at the bottom) however often it was set. Telling the editor the
+ * starting point is "top" makes the panel show what the page shows, and
+ * makes Middle a real choice that is stored on the cell.
+ */
+function osu_cas_multisite_editor_ckeditor5_plugin_info_alter(array &$plugin_definitions): void {
+  if (!isset($plugin_definitions['ckeditor5_table_cell_properties'])) {
+    return;
+  }
+  $definition = $plugin_definitions['ckeditor5_table_cell_properties']->toArray();
+  $definition['ckeditor5']['config']['table']['tableCellProperties']['defaultProperties']['verticalAlignment'] = 'top';
+  $plugin_definitions['ckeditor5_table_cell_properties'] = new CKEditor5PluginDefinition($definition);
 }
